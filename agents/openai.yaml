@@ -1,0 +1,6 @@
+interface:
+  display_name: "GUI Token Diet"
+  short_description: "웹·데스크톱 작업의 화면·DOM 토큰 낭비를 줄입니다"
+  default_prompt: "Use $gui-token-diet to complete this web task with the cheapest verifiable path and return only minimal evidence."
+policy:
+  allow_implicit_invocation: true
