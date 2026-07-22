@@ -11,7 +11,29 @@ from pathlib import Path
 
 
 if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+
+
+def _unique_duplicates(values: list[str]) -> list[str]:
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    for value in values:
+        if value in seen and value not in duplicates:
+            duplicates.append(value)
+        seen.add(value)
+    return duplicates
+
+
+def _bounded_prefix(text: str, max_chars: int, max_bytes: int) -> tuple[str, bool]:
+    bounded = text[:max_chars]
+    truncated = len(text) > max_chars
+    encoded = bounded.encode("utf-8")
+    if len(encoded) > max_bytes:
+        bounded = encoded[:max_bytes].decode("utf-8", errors="ignore")
+        truncated = True
+    return bounded, truncated
 
 
 def filter_snapshot(
@@ -20,31 +42,61 @@ def filter_snapshot(
     *,
     context: int = 0,
     max_chars: int = 8000,
+    max_bytes: int = 8000,
     ignore_case: bool = True,
 ) -> dict:
     if not patterns:
         raise ValueError("at least one pattern is required")
-    if context < 0 or max_chars < 1:
-        raise ValueError("context must be >= 0 and max_chars must be >= 1")
+    if context < 0 or max_chars < 1 or max_bytes < 1:
+        raise ValueError("context must be >= 0 and output ceilings must be >= 1")
 
+    text = text.removeprefix("\ufeff")
     flags = re.IGNORECASE if ignore_case else 0
     lines = text.splitlines()
     selected: set[int] = set()
-    matched: dict[str, bool] = {}
+    per_pattern: list[dict] = []
+    missing: list[str] = []
+    empty_evidence: list[str] = []
+    ambiguous: list[str] = []
+    duplicates = _unique_duplicates(patterns)
 
-    for pattern in patterns:
+    for ordinal, pattern in enumerate(patterns):
         regex = re.compile(pattern, flags)
-        index = next((i for i, line in enumerate(lines) if regex.search(line)), None)
-        matched[pattern] = index is not None
-        if index is not None:
-            for line_index in range(max(0, index - context), min(len(lines), index + context + 1)):
-                selected.add(line_index)
+        raw_hits = [i for i, line in enumerate(lines) if regex.search(line)]
+        usable_hits = [i for i in raw_hits if lines[i].strip()]
+        first = usable_hits[0] if usable_hits else None
 
-    evidence_full = "\n".join(lines[i].strip() for i in sorted(selected))
-    truncated = len(evidence_full) > max_chars
-    evidence = evidence_full[:max_chars]
-    missing = [pattern for pattern, found in matched.items() if not found]
-    success = not missing and not truncated
+        if first is None:
+            missing.append(pattern)
+            if raw_hits:
+                empty_evidence.append(pattern)
+        else:
+            for line_index in range(
+                max(0, first - context), min(len(lines), first + context + 1)
+            ):
+                selected.add(line_index)
+            if len(usable_hits) > 1 and pattern not in ambiguous:
+                ambiguous.append(pattern)
+
+        per_pattern.append(
+            {
+                "index": ordinal,
+                "pattern": pattern,
+                "found": first is not None,
+                "line": first + 1 if first is not None else None,
+                "hits": len(usable_hits),
+                "emptyHits": len(raw_hits) - len(usable_hits),
+                "raw": lines[first] if first is not None else None,
+            }
+        )
+
+    evidence_full = "\n".join(lines[i] for i in sorted(selected)).strip("\r\n")
+    evidence, truncated = _bounded_prefix(evidence_full, max_chars, max_bytes)
+    final_evidence_valid = bool(evidence.strip()) and all(
+        not item["found"] or item["raw"] in evidence for item in per_pattern
+    )
+    fact_complete = not missing and not empty_evidence and final_evidence_valid
+    success = fact_complete and not duplicates and not ambiguous and not truncated
 
     source_bytes = len(text.encode("utf-8"))
     output_bytes = len(evidence.encode("utf-8"))
@@ -53,8 +105,13 @@ def filter_snapshot(
 
     return {
         "success": success,
+        "factComplete": fact_complete,
         "missingPatterns": missing,
+        "emptyEvidencePatterns": empty_evidence,
+        "ambiguousPatterns": ambiguous,
+        "duplicatePatterns": duplicates,
         "truncated": truncated,
+        "perPattern": per_pattern,
         "metrics": {
             "sourceChars": source_chars,
             "outputChars": output_chars,
@@ -62,8 +119,12 @@ def filter_snapshot(
             "outputUtf8Bytes": output_bytes,
             "sourceLines": len(lines),
             "outputLines": len(evidence.splitlines()) if evidence else 0,
-            "charReductionPct": round((1 - output_chars / source_chars) * 100, 2) if source_chars else 0.0,
-            "byteReductionPct": round((1 - output_bytes / source_bytes) * 100, 2) if source_bytes else 0.0,
+            "charReductionPct": round((1 - output_chars / source_chars) * 100, 2)
+            if source_chars
+            else 0.0,
+            "byteReductionPct": round((1 - output_bytes / source_bytes) * 100, 2)
+            if source_bytes
+            else 0.0,
         },
         "evidence": evidence,
     }
@@ -72,31 +133,57 @@ def filter_snapshot(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="UTF-8 snapshot text file")
-    parser.add_argument("--pattern", action="append", required=True, help="Regex; repeat once per required fact")
-    parser.add_argument("--context", type=int, default=0, help="Context lines around each first match")
-    parser.add_argument("--max-chars", type=int, default=8000, help="Hard output ceiling")
+    parser.add_argument(
+        "--pattern", action="append", required=True, help="Regex; repeat per required fact"
+    )
+    parser.add_argument("--context", type=int, default=0, help="Context lines around each match")
+    parser.add_argument("--max-chars", type=int, default=8000, help="Character ceiling")
+    parser.add_argument("--max-bytes", type=int, default=8000, help="UTF-8 byte ceiling")
     parser.add_argument("--case-sensitive", action="store_true")
+    parser.add_argument(
+        "--json", action="store_true", help="Emit the full audit envelope instead of evidence only"
+    )
     return parser.parse_args()
+
+
+def _failure_summary(result: dict) -> dict:
+    return {
+        key: result[key]
+        for key in (
+            "success",
+            "missingPatterns",
+            "emptyEvidencePatterns",
+            "ambiguousPatterns",
+            "duplicatePatterns",
+            "truncated",
+        )
+    }
 
 
 def main() -> int:
     args = parse_args()
     try:
-        text = args.input.read_text(encoding="utf-8")
+        text = args.input.read_text(encoding="utf-8-sig")
         result = filter_snapshot(
             text,
             args.pattern,
             context=args.context,
             max_chars=args.max_chars,
+            max_bytes=args.max_bytes,
             ignore_case=not args.case_sensitive,
         )
     except (OSError, UnicodeError, ValueError, re.error) as exc:
-        result = {"success": False, "error": type(exc).__name__, "message": str(exc)}
-        print(json.dumps(result, ensure_ascii=False))
+        error = {"success": False, "error": type(exc).__name__, "message": str(exc)}
+        sys.stderr.write(json.dumps(error, ensure_ascii=False) + "\n")
         return 2
 
-    print(json.dumps(result, ensure_ascii=False))
-    return 0 if result["success"] else 2
+    if args.json:
+        sys.stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
+    elif result["success"]:
+        sys.stdout.write(result["evidence"] + "\n")
+    else:
+        sys.stderr.write(json.dumps(_failure_summary(result), ensure_ascii=False) + "\n")
+    return 0 if result["success"] else 3
 
 
 if __name__ == "__main__":

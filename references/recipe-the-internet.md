@@ -1,5 +1,3 @@
-생존확인: `await tab.playwright.getByRole("button", { name: "Add Element", exact: true }).count() === 1`; 아니면 레시피 실행을 중단하고 `domSnapshot()`으로 즉시 재정찰한다.
-
 # the-internet.herokuapp.com — Add/Remove Elements
 
 - 최종 확인: 2026-07-22
@@ -7,6 +5,10 @@
 - 대상 URL: `https://the-internet.herokuapp.com/add_remove_elements/`
 - 적용 범위: 서버 API가 없는 일회성 DOM 상태의 Add/Remove Elements 테스트
 - 화면예산: 0장. 버튼 존재·개수는 구조와 숫자로 검증한다.
+
+## 생존확인
+
+`await tab.playwright.getByRole("button", { name: "Add Element", exact: true }).count() === 1`; 아니면 레시피 실행을 중단하고 `domSnapshot()`으로 즉시 재정찰한다.
 
 ## 안정 앵커
 

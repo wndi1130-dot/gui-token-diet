@@ -2,7 +2,7 @@
 
 첫 경로: 일반 `.hwpx` 읽기·편집·양식 작업은 설치된 `$hwpx` 스킬로, 레거시 `.hwp`·한컴 실제 열기·변환·보안 팝업은 `$hancom-documents` 스킬로 라우팅한다.
 
-이 파일은 두 스킬의 상세 절차를 복제하지 않는다. CORE의 등급을 이 PC의 실제 한컴 경로에 연결하고, GUI를 열어야 하는 경계와 현재 로컬 상태만 기록한다.
+이 파일은 두 스킬의 상세 절차를 복제하지 않는다. CORE 등급을 한컴 경로에 연결하고 GUI를 열어야 하는 경계만 기록한다.
 
 ## 확장자·요청별 첫 경로
 
@@ -57,23 +57,7 @@ HwpObject.RegisterModule("FilePathCheckDLL", "FilePathCheckerModuleExample")
 
 정적 사전점검이 통과해도 작은 폐기용 사본에서 `RegisterModule → Open → SaveAs`가 각각 성공해야 런타임을 pass로 기록한다. 보안 팝업 자동 클릭, 보안 수준 낮추기, 출처 불명 DLL 설치는 금지한다. DLL 복사·레지스트리 변경은 사용자 명시 승인 뒤 공식 모듈로만 한다.
 
-## 2026-07-22 현재 PC 상태
-
-| 항목 | 관측 상태 |
-|---|---|
-| 한컴 한글 2022 | 설치됨 — `hwp.exe` `12.0.0.535` |
-| `$hwpx` 스킬 | 존재 |
-| `$hancom-documents` 스킬 | 존재 |
-| 전용 Python | 존재 — `python-hwpx 2.24.0`, `import hwpx` 성공 |
-| `pyhwpx` | 미설치 |
-| `pywin32`/`win32com` | 미설치 — Python COM 경로는 즉시 사용 불가 |
-| 번들 workspace Python | `hwpx`·`pyhwpx`·`win32com` 모두 없음 |
-| 공식 보안 DLL | 파일 존재, SHA-256 `9AC5B97C47AC8AED1E8BCA27A3EEF39411361D8F68C262509F0C40A8F9D21BB6` |
-| HwpObject Modules 레지스트리 키 | **현재 없음** |
-| Strict 진단 스크립트 | `not_run` — 현재 PowerShell 실행 정책이 스크립트 로드를 차단; 우회하지 않음 |
-| 실제 `RegisterModule`·`Open`·`SaveAs` | `not_run` — 이번 작업은 문서 COM 작업이 아님 |
-
-판정: HWPX 비GUI 경로는 사용 가능하다. COM 경로는 DLL만 남고 등록 키가 없으므로 현재 **blocked**다. 과거 2026-07-18 성공 기록을 현재 성공 증거로 재사용하지 않는다.
+기기별 설치·버전·레지스트리·DLL 상태는 안정 규칙이 아니다. 현재 환경을 다시 검사하고, 과거 성공 기록을 현재 성공 증거로 재사용하지 않는다. 2026-07-22 테스트 환경은 `measurements.md`에 격리돼 있다.
 
 ## 화면예산
 
