@@ -1,6 +1,6 @@
 {
   "skill": "gui-token-diet",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "should_trigger": [
     "정부기관 웹사이트에서 공모전 마감일과 참가 자격을 확인해줘.",
     "로그인된 Chrome에서 이 폼의 다섯 필드를 채우고 저장 여부를 검증해줘.",
@@ -45,6 +45,24 @@
       "prompt": "연결된 캘린더에서 내일 일정을 확인해줘.",
       "must_do": ["목적별 커넥터/API를 우선한다"],
       "must_not_do": ["브라우저 GUI부터 연다"]
+    },
+    {
+      "id": "small-bounded-lookup",
+      "prompt": "아래 500자 안내문에서 마감일 하나만 알려줘.",
+      "must_do": ["L1으로 직접 질의한다"],
+      "must_not_do": ["Chrome 부록이나 필터 스크립트를 로드한다"]
+    },
+    {
+      "id": "snapshot-timeout",
+      "prompt": "전체 DOM 조회가 타임아웃됐다. 운영시간과 전화번호를 확인해줘.",
+      "must_do": ["본문·alt·aria·표를 제한 조회하고 출처 채널과 partial 여부를 표시한다"],
+      "must_not_do": ["같은 전체 DOM 호출을 반복하거나 alt를 시각 검증으로 일반화한다"]
+    },
+    {
+      "id": "ambiguous-evidence",
+      "prompt": "스냅샷에서 동일한 마감일 패턴이 두 번 검색됐다.",
+      "must_do": ["모호성을 실패로 표시하고 범위를 좁힌다"],
+      "must_not_do": ["첫 일치를 무음 성공으로 반환한다"]
     }
   ]
 }

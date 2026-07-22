@@ -1,12 +1,12 @@
 ---
 name: gui-token-diet
-description: Reduce token waste in browser, desktop GUI, Chrome, computer-use, and document UI tasks by preferring API/CLI/file/DOM queries, bounded structured excerpts, batched actions, and screenshot budgets while preserving visual verification when it is genuinely required. Use when Codex must navigate or inspect a website, automate forms or lists, read large DOM/accessibility snapshots, repeat GUI actions, or verify desktop document/UI state. Do not use for ordinary text-only answers, pure code changes without UI, or tasks fully handled by a purpose-built connector or API.
+description: Reduce token waste in browser and desktop GUI tasks with APIs, CLIs, files, bounded DOM evidence, batched actions, and justified screenshots. Use for website inspection, forms or lists, large DOM/accessibility snapshots, repeated GUI actions, or visual verification. Do not use for text-only or code-only work, tasks a purpose-built connector/API fully handles, or one-to-two fact lookups from already bounded text.
 ---
 
 <!-- CORE_BEGIN -->
 # GUI 작업 토큰 절약 규약 — CORE
 
-v0.1 · 벤더 중립 · **이 문서 하나만 읽어도 작동해야 한다**
+v1.0 · 벤더 중립 · **이 문서 하나만 읽어도 작동해야 한다**
 대상: Claude(Opus/Sonnet/Fable), GPT/Codex, 그 외 도구를 쥔 모든 에이전트
 
 ---
@@ -139,9 +139,12 @@ GUI 작업을 시작하기 전에 반드시 이 3줄을 먼저 쓴다.
 
 ## 조건부 부록 라우팅
 
-- 브라우저·Chrome·큰 DOM/접근성 트리 작업이면 행동 전에 `references/chrome.md`를 완전히 읽는다.
+- 목적별 커넥터·API·CLI가 작업 전체를 끝내면 L0에서 멈추고 부록을 읽지 않는다.
+- 사실이 2개 이하이고 이미 받은 구조가 2,000자 미만이면 부록·필터 없이 L1으로 직접 질의한다.
+- 그보다 큰 브라우저·Chrome·DOM/접근성 트리 작업이면 `references/chrome.md`만 읽는다.
+- 외부 CDP 연결·브라우저 기동·버전·보안·의존성 문제가 생길 때만 `references/chrome-setup.md`를 추가로 읽는다.
 - 소유한 웹앱에 읽기 전용 상태 도구를 설계할 때만 `references/site-tools.md`를 읽는다.
 - HWPX/HWP·한컴 GUI 작업이면 `references/hancom.md`를 읽고, 그 파일이 지정한 전문 스킬로 라우팅한다.
 - 저장된 사이트 레시피와 정확히 같은 사이트·작업일 때만 해당 레시피를 읽는다. 예시는 `references/recipe-the-internet.md`다.
 - 절감 효과를 감사하거나 규칙을 바꿀 때만 `references/measurements.md`를 읽는다.
-- 큰 구조 텍스트가 파일에 있을 때는 `scripts/filter_snapshot.py`로 질문별 첫 정확 일치만 추출한다. 누락 또는 출력 상한 초과를 성공으로 처리하지 않는다.
+- 큰 구조 파일은 `scripts/filter_snapshot.py`로 추출한다. 기본 stdout은 근거만, 측정·진단은 `--json`이다. 누락·빈 근거·중복·다중 일치·상한 초과는 실패다.
