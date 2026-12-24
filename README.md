@@ -18,7 +18,7 @@ A Codex skill that reduces screenshot and DOM token waste while preserving succe
 ### 1.0에서 달라진 점
 
 - 필터 기본 출력: 작은 사실에서 JSON 260바이트 → 근거 5바이트
-- 필터 회귀 테스트: 4개 → 11개(BOM, 공백, 중복, 모호성, UTF-8 바이트 상한 포함)
+- 필터 회귀 테스트: 4개 → 11개(BOM, 공백, 중복, 모호성, UTF-8 바이트 상한 포함), 지금은 15개
 - Chrome 일상 선행 읽기: 25,305 → 11,780바이트, **53.45% 감소**
 - CDP·Windows 기동·버전 정보는 조건부 `chrome-setup.md`로 분리
 - snapshot timeout 시 text→alt/aria/table 제한 폴백과 `partial`·출처 표시
@@ -101,7 +101,7 @@ python scripts/run_release_evals.py
 ### What changed in 1.0
 
 - Small-fact default output: 260-byte JSON → 5-byte evidence
-- Regression tests: 4 → 11, including BOM, whitespace, duplicates, ambiguity, and UTF-8 byte ceilings
+- Regression tests: 4 → 11, including BOM, whitespace, duplicates, ambiguity, and UTF-8 byte ceilings (15 today)
 - Routine Chrome pre-read: 25,305 → 11,780 bytes, a **53.45% reduction**
 - CDP setup, Windows launch, versions, and dependencies moved to conditional `chrome-setup.md`
 - Bounded text→alt/aria/table fallback with provenance and explicit `partial` status
