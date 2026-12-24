@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Extract bounded, question-specific evidence from a UTF-8 structure snapshot."""
+"""Extract bounded, question-specific evidence from a UTF-8 structure snapshot.
+
+Windows PowerShell saves snapshots as BOM-marked UTF-16, so BOM-marked UTF-8,
+UTF-16, and UTF-32 files are decoded too; a BOM-less file must be strict UTF-8.
+"""
 
 from __future__ import annotations
 
 import argparse
+import codecs
 import json
 import re
 import sys
@@ -14,6 +19,21 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+
+
+def _decode_snapshot(data: bytes) -> str:
+    # Only a BOM decides the codec: guessing CP949 could turn mojibake into evidence.
+    # UTF-32LE starts with the UTF-16LE BOM, so it has to be tested first.
+    if data.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        text = data.decode("utf-32")
+    elif data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        text = data.decode("utf-16")
+    elif data.startswith(codecs.BOM_UTF8):
+        text = data.decode("utf-8-sig")
+    else:
+        text = data.decode("utf-8")
+    # read_text() used to fold CRLF here; keep line handling identical.
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _unique_duplicates(values: list[str]) -> list[str]:
@@ -132,7 +152,11 @@ def filter_snapshot(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path, help="UTF-8 snapshot text file")
+    parser.add_argument(
+        "input",
+        type=Path,
+        help="Snapshot text file: UTF-8, or BOM-marked UTF-8/UTF-16 (PowerShell 5.1 redirects)",
+    )
     parser.add_argument(
         "--pattern", action="append", required=True, help="Regex; repeat per required fact"
     )
@@ -160,10 +184,20 @@ def _failure_summary(result: dict) -> dict:
     }
 
 
+def _error_message(exc: Exception) -> str:
+    message = str(exc)
+    if isinstance(exc, UnicodeDecodeError):
+        message += (
+            "; save the snapshot as UTF-8"
+            " (PowerShell: Get-Content snapshot.txt | Out-File -Encoding utf8 snapshot-utf8.txt)"
+        )
+    return message
+
+
 def main() -> int:
     args = parse_args()
     try:
-        text = args.input.read_text(encoding="utf-8-sig")
+        text = _decode_snapshot(args.input.read_bytes())
         result = filter_snapshot(
             text,
             args.pattern,
@@ -173,7 +207,7 @@ def main() -> int:
             ignore_case=not args.case_sensitive,
         )
     except (OSError, UnicodeError, ValueError, re.error) as exc:
-        error = {"success": False, "error": type(exc).__name__, "message": str(exc)}
+        error = {"success": False, "error": type(exc).__name__, "message": _error_message(exc)}
         sys.stderr.write(json.dumps(error, ensure_ascii=False) + "\n")
         return 2
 

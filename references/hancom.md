@@ -45,7 +45,14 @@ GUI를 켜기 전에 L0~L2로 편집과 구조 검증을 끝낸다. 한컴 창�
 
 COM은 `.hwp`, 실제 한컴 재열기, PDF/다른 이름 저장처럼 라이브러리만으로 끝낼 수 없을 때만 쓴다.
 
-1. `scripts/Test-HwpAutomationSecurityModule.ps1 -Strict`로 레지스트리·DLL 정적 준비를 확인한다.
+1. 레지스트리·DLL 정적 준비를 읽기 전용으로 확인한다.
+
+   ```powershell
+   $dll = (Get-ItemProperty 'HKCU:\Software\HNC\HwpAutomation\Modules' -ErrorAction SilentlyContinue).FilePathCheckerModuleExample
+   if ($dll) { Test-Path -LiteralPath $dll } else { $false }
+   ```
+
+   `True`가 아니면 준비되지 않은 것이다.
 2. 실패하면 `Open`·`SaveAs`와 팝업 클릭 재시도를 중단한다.
 3. HwpObject 생성 직후, 파일을 열기 전에 아래 호출의 반환값을 기록한다.
 

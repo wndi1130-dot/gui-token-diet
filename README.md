@@ -85,6 +85,8 @@ python scripts/run_release_evals.py
 16165EEFE538EFBE2578BC4CAC6205A5A66A13F5894755ED3083236463697326
 ```
 
+`scripts/filter_snapshot.py`는 BOM이 있는 UTF-16(PowerShell 5.1 `>` 저장 포함) 스냅샷도 읽고, 해독할 수 없으면 UTF-8로 다시 저장하라는 안내를 붙입니다.
+
 ## English
 
 ### How it works
@@ -132,6 +134,8 @@ Distribution ZIP SHA-256:
 ```text
 16165EEFE538EFBE2578BC4CAC6205A5A66A13F5894755ED3083236463697326
 ```
+
+`scripts/filter_snapshot.py` also reads BOM-marked UTF-16 snapshots (including PowerShell 5.1 `>` redirects), and tells you to re-save as UTF-8 when it cannot decode a file.
 
 ## License
 

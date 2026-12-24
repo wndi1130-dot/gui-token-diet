@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 
+import codecs
+import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,6 +13,20 @@ from filter_snapshot import filter_snapshot
 
 
 SCRIPT = Path(__file__).with_name("filter_snapshot.py")
+ROOT = SCRIPT.resolve().parents[1]
+FACT_LINE = "공모명: 2026년 창원시 AI 데이터 활용 공모전"
+FACT_PATTERN = r"^공모명:.*AI 데이터 활용 공모전$"
+
+
+def run_cli(payload: bytes, pattern: str) -> subprocess.CompletedProcess:
+    with tempfile.TemporaryDirectory() as temp_dir:
+        snapshot = Path(temp_dir) / "snapshot.txt"
+        snapshot.write_bytes(payload)
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), str(snapshot), "--pattern", pattern],
+            capture_output=True,
+            check=False,
+        )
 
 
 class FilterSnapshotTests(unittest.TestCase):
@@ -93,6 +110,64 @@ class FilterSnapshotTests(unittest.TestCase):
         self.assertEqual(run.stdout, "fact\n")
         self.assertLessEqual(len(run.stdout.encode("utf-8")), 64)
         self.assertEqual(run.stderr, "")
+
+    def test_cli_reads_powershell_utf16le_bom_crlf_snapshot(self):
+        text = "\r\n".join(["menu item", FACT_LINE, "footer"])
+        run = run_cli(codecs.BOM_UTF16_LE + text.encode("utf-16-le"), FACT_PATTERN)
+        stderr = run.stderr.decode("utf-8", errors="replace")
+        self.assertEqual(run.returncode, 0, stderr)
+        self.assertEqual(run.stdout, (FACT_LINE + "\n").encode("utf-8"))
+        self.assertEqual(run.stderr, b"")
+
+    def test_cli_reads_utf16be_and_utf8_bom_snapshots(self):
+        text = "\r\n".join(["menu item", FACT_LINE, "footer"])
+        expected = (FACT_LINE + "\n").encode("utf-8")
+        payloads = {
+            "utf-16be": codecs.BOM_UTF16_BE + text.encode("utf-16-be"),
+            "utf-8-sig": codecs.BOM_UTF8 + text.encode("utf-8"),
+            "utf-32le": codecs.BOM_UTF32_LE + text.encode("utf-32-le"),
+        }
+        for label, payload in payloads.items():
+            with self.subTest(encoding=label):
+                run = run_cli(payload, FACT_PATTERN)
+                self.assertEqual(
+                    run.returncode, 0, run.stderr.decode("utf-8", errors="replace")
+                )
+                self.assertEqual(run.stdout, expected)
+                self.assertEqual(run.stderr, b"")
+
+    def test_cli_rejects_bomless_cp949_and_tells_how_to_resave(self):
+        run = run_cli((FACT_LINE + "\r\n").encode("cp949"), FACT_PATTERN)
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(run.stdout, b"")
+        error = json.loads(run.stderr.decode("utf-8"))
+        self.assertFalse(error["success"])
+        self.assertEqual(error["error"], "UnicodeDecodeError")
+        self.assertIn("save the snapshot as UTF-8", error["message"])
+        # Reading and writing the same file in one PowerShell pipeline empties it.
+        self.assertIn("Out-File -Encoding utf8 snapshot-utf8.txt", error["message"])
+
+
+PATHS_DOCUMENTED_IN_TEXT = re.compile(
+    r"(?:scripts|references)/[\w.\-/]+\.(?:py|md|ps1|json)"
+)
+
+
+class DocumentedPathTests(unittest.TestCase):
+    def test_documented_script_and_reference_paths_exist(self):
+        documents = [ROOT / "SKILL.md", *sorted((ROOT / "references").glob("*.md"))]
+        missing = []
+        checked = 0
+        for document in documents:
+            contents = document.read_text(encoding="utf-8")
+            for relative in sorted(set(PATHS_DOCUMENTED_IN_TEXT.findall(contents))):
+                checked += 1
+                if not (ROOT / relative).is_file():
+                    missing.append(
+                        f"{relative} ({document.relative_to(ROOT).as_posix()})"
+                    )
+        self.assertGreater(checked, 0, "no documented repository paths were found")
+        self.assertEqual(missing, [])
 
 
 if __name__ == "__main__":
