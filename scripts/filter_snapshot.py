@@ -189,7 +189,8 @@ def _error_message(exc: Exception) -> str:
     if isinstance(exc, UnicodeDecodeError):
         message += (
             "; save the snapshot as UTF-8"
-            " (PowerShell: Get-Content snapshot.txt | Out-File -Encoding utf8 snapshot-utf8.txt)"
+            ". If it was written in the Windows code page, Windows PowerShell 5.1 can convert it:"
+            " Get-Content snapshot.txt | Out-File -Encoding utf8 snapshot-utf8.txt"
         )
     return message
 

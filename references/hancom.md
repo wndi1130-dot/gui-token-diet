@@ -49,7 +49,7 @@ COM은 `.hwp`, 실제 한컴 재열기, PDF/다른 이름 저장처럼 라이브
 
    ```powershell
    $dll = (Get-ItemProperty 'HKCU:\Software\HNC\HwpAutomation\Modules' -ErrorAction SilentlyContinue).FilePathCheckerModuleExample
-   if ($dll) { Test-Path -LiteralPath $dll } else { $false }
+   if ($dll) { Test-Path -LiteralPath $dll -PathType Leaf } else { $false }
    ```
 
    `True`가 아니면 준비되지 않은 것이다.
