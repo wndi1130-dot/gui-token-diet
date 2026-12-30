@@ -1,31 +1,17 @@
-# GUI Token Diet 1.0
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/brand/hero-dark.svg">
+  <img src=".github/brand/hero-light.svg" alt="GUI Token Diet. 화면을 통째로 읽지 않고 필요한 조각만 꺼냄. 흐린 윤곽만 남은 큰 화면(21,116자)에서 질문에 필요한 호박색 작은 조각(95자) 하나만 떼어 낸 그림." width="100%">
+</picture>
 
-웹·데스크톱 에이전트의 화면·DOM 토큰 낭비를 줄이되 성공 검증과 필요한 시각 확인을 보존하는 Codex 스킬입니다.
+# GUI Token Diet
 
-A Codex skill that reduces screenshot and DOM token waste while preserving success checks and genuinely visual verification.
+웹이나 데스크톱 화면을 다루는 에이전트는 스크린샷과 DOM(웹 페이지의 문서 구조)을 몇 번이고 통째로 다시 읽어서 토큰을 많이 씀. 그래서 Codex용 스킬을 만들었음. API·CLI·파일로 끝낼 수 있는 일이면 화면을 아예 열지 않고, 화면이 꼭 필요하면 질문에 맞는 근거만 잘라서 읽게 함. 성공했는지 확인하는 단계와 눈으로 봐야만 하는 확인은 줄이지 않았음.
 
-## 한국어
+[English](README.en.md) · [측정 기록](references/measurements.md) · [스킬 본문](SKILL.md) · [1.0 릴리스 기록](docs/release-1.0.md)
 
-### 원리
+## 잰 결과
 
-- 목적별 커넥터·API·CLI·파일 경로가 작업 전체를 끝내면 GUI를 열지 않습니다.
-- 이미 제한된 1~2개 사실은 부록과 스크립트 없이 직접 확인합니다.
-- 큰 DOM·접근성 구조는 질문별 근거만 제한 반환합니다.
-- 반복 조작은 묶고 마지막에 권위 있는 상태 하나로 검증합니다.
-- 스크린샷을 금지하지 않습니다. 겹침·잘림·캔버스처럼 픽셀만 답할 수 있을 때 필요한 영역만 봅니다.
-- 누락·빈 근거·중복 요구·다중 일치·잘린 출력은 무음 성공으로 처리하지 않습니다.
-
-### 1.0에서 달라진 점
-
-- 필터 기본 출력: 작은 사실에서 JSON 260바이트 → 근거 5바이트
-- 필터 회귀 테스트: 4개 → 11개(BOM, 공백, 중복, 모호성, UTF-8 바이트 상한 포함), 지금은 15개
-- Chrome 일상 선행 읽기: 25,305 → 11,780바이트, **53.45% 감소**
-- CDP·Windows 기동·버전 정보는 조건부 `chrome-setup.md`로 분리
-- snapshot timeout 시 text→alt/aria/table 제한 폴백과 `partial`·출처 표시
-- 네트워크 없는 사실추출 fixture 3건과 릴리스 게이트 추가
-- 성공 사례뿐 아니라 동적 UI 6/7 실패와 캔버스 시각 예외도 측정 기록에 포함
-
-### 실측
+2026-07-22에 실제 사이트와 로컬 fixture로 쟀음. 질문에 답하려고 모델에 넘긴 글자 수와 맞힌 사실 수를 개선 전후로 비교했음.
 
 | 작업 | 개선 전 | 개선 후 | 성공 |
 |---|---:|---:|---:|
@@ -35,108 +21,66 @@ A Codex skill that reduces screenshot and DOM token waste while preserving succe
 | 국립수목원 4개 사실 | 2,917자 | 109자, -96.26% | 4/4 유지 |
 | 지연 DOM·SPA형 UI | 완주 기준선 없음 | 28,418→2,510자 | **6/7, 미통과** |
 
-문자·UTF-8 바이트는 관측 가능한 대리지표이며 정확한 과금 토큰이 아닙니다. 개별 사이트 결과를 보편 성능으로 일반화하지 않습니다.
+마지막 줄은 실패한 결과임. 동적 화면에서 확인 7개 중 하나가 깨졌고, 비교할 기준 경로도 끝까지 못 갔음. 그래서 동적 UI에서도 성공률이 그대로라는 근거로는 쓰지 않음.
 
-### 설치
+실제 과금 토큰은 재지 않았고 글자 수와 UTF-8 바이트로 어림했음. 몇몇 사이트에서 나온 결과라서 어디서나 똑같이 나온다고 볼 수도 없음.
+
+## 시작하기
+
+Windows PowerShell에서 스킬 폴더로 바로 받으면 됨.
 
 ```powershell
 git clone https://github.com/wndi1130-dot/gui-token-diet.git "$env:USERPROFILE\.codex\skills\gui-token-diet"
 ```
 
-또는 `dist/gui-token-diet-codex-v1.0.0.zip`을 내려받아 다음 경로가 되도록 풉니다.
+`dist/gui-token-diet-codex-v1.0.0.zip`을 내려받아 아래 경로가 되게 풀어도 됨. ZIP의 SHA-256은 [릴리스 기록](docs/release-1.0.md#배포-zip-sha-256)에 적어 뒀음.
 
 ```text
 %USERPROFILE%\.codex\skills\gui-token-diet\SKILL.md
 ```
 
-### 구성
+필터 스크립트만 따로 써 봐도 됨. Python 3이 있어야 하고, 찾을 사실마다 `--pattern`을 하나씩 주면 맞는 줄만 돌려줌.
 
-```text
-gui-token-diet/
-├── SKILL.md
-├── agents/openai.yaml
-├── evals/
-│   ├── evals.json
-│   └── offline_fixtures.json
-├── references/
-│   ├── chrome.md
-│   ├── chrome-setup.md
-│   ├── hancom.md
-│   ├── measurements.md
-│   ├── recipe-the-internet.md
-│   └── site-tools.md
-├── scripts/
-│   ├── filter_snapshot.py
-│   ├── run_release_evals.py
-│   └── test_filter_snapshot.py
-└── dist/gui-token-diet-codex-v1.0.0.zip
+```powershell
+python scripts/filter_snapshot.py snapshot.txt --pattern "Minimum version" --pattern "Last updated"
 ```
 
-### 검증
+`--json`을 붙이면 빠진 것, 겹친 것, 여러 군데 걸린 것까지 담긴 자세한 결과가 나옴. PowerShell 5.1에서 `>`로 저장한 BOM 붙은 UTF-16 스냅샷도 읽고, 못 읽는 파일이면 UTF-8로 다시 저장하라고 알려 줌.
+
+## 일하는 방식
+
+- 커넥터·API·CLI·파일만으로 일을 끝낼 수 있으면 GUI는 열지 않음.
+- 이미 범위가 좁은 사실 1~2개는 부록도 스크립트도 안 쓰고 바로 확인함.
+- DOM이나 접근성 구조가 크면 질문에 필요한 근거만 잘라서 돌려줌.
+- 같은 조작을 여러 번 할 때는 한꺼번에 묶어 하고, 마지막에 믿을 만한 상태 하나만 봐서 맞는지 확인함.
+- 스크린샷을 막지는 않음. 겹침, 잘림, 캔버스처럼 픽셀을 봐야만 알 수 있을 때는 필요한 부분만 찍어서 봄.
+- 근거가 빠졌거나 비었거나, 같은 걸 두 번 요구했거나, 여러 군데 걸렸거나, 출력이 잘렸으면 조용히 성공으로 넘기지 않음.
+
+## 못 하는 것
+
+- 동적 UI에서는 통과하지 못했음(위 표의 6/7).
+- 실제 과금 토큰은 재지 않았음. 글자 수와 바이트로 어림한 값만 있음.
+- 캔버스가 잘린 것처럼 픽셀로만 보이는 문제는 DOM이나 접근성 구조로는 못 찾음. 그럴 때는 필요한 부분만 화면 한 장으로 봄.
+- 공개 웹사이트 측정은 사이트가 바뀌면 결과도 달라져서 자동 검사에 넣지 않았고, 릴리스할 때 손으로 한 번 확인함.
+
+## 검증
 
 ```powershell
 python -m unittest discover -s scripts -p "test_*.py" -v
 python scripts/run_release_evals.py
 ```
 
-배포 ZIP SHA-256:
+첫 줄은 필터 회귀 테스트 15개를 돌리고, 둘째 줄은 네트워크 없이 도는 릴리스 게이트를 돌림. 게이트에서 무엇을 보는지는 [측정 기록](references/measurements.md#결정형-릴리스-게이트)에 있음.
 
-```text
-16165EEFE538EFBE2578BC4CAC6205A5A66A13F5894755ED3083236463697326
-```
+## 더 보기
 
-`scripts/filter_snapshot.py`는 BOM이 있는 UTF-16(PowerShell 5.1 `>` 저장 포함) 스냅샷도 읽고, 해독할 수 없으면 UTF-8로 다시 저장하라는 안내를 붙입니다.
+- [references/measurements.md](references/measurements.md): 사이트별 측정 조건, 실패와 반례, 잴 때 환경
+- [docs/release-1.0.md](docs/release-1.0.md): 1.0에서 바뀐 점, 저장소 구성, 배포 ZIP 지문
+- [references/chrome.md](references/chrome.md), [references/chrome-setup.md](references/chrome-setup.md): Chrome 작업과 CDP 준비
+- [references/hancom.md](references/hancom.md), [references/site-tools.md](references/site-tools.md): 한컴 한글과 사이트별 도구
 
-## English
+## 라이선스
 
-### How it works
+아직 라이선스를 정하지 않았음. 저장소는 공개라서 누구나 읽을 수 있지만, 라이선스를 붙이기 전까지 다시 쓸 권리는 넘기지 않음.
 
-- Finish through a purpose-built connector, API, CLI, or file path before opening a GUI.
-- Bypass appendices and scripts for one or two facts in already bounded text.
-- Return bounded, question-specific evidence instead of repeated full DOM or accessibility dumps.
-- Batch repeated actions and verify once with an authoritative state signal.
-- Keep screenshots for visual-only facts such as clipping, overlap, canvas content, and rendered layout.
-- Fail visibly on missing, empty, duplicate, ambiguous, or truncated evidence.
-
-### What changed in 1.0
-
-- Small-fact default output: 260-byte JSON → 5-byte evidence
-- Regression tests: 4 → 11, including BOM, whitespace, duplicates, ambiguity, and UTF-8 byte ceilings (15 today)
-- Routine Chrome pre-read: 25,305 → 11,780 bytes, a **53.45% reduction**
-- CDP setup, Windows launch, versions, and dependencies moved to conditional `chrome-setup.md`
-- Bounded text→alt/aria/table fallback with provenance and explicit `partial` status
-- Three deterministic offline extraction fixtures and executable release gates
-- Failure evidence is retained: the dynamic UI trial finished only 6/7, while one cropped screenshot found canvas clipping that structure queries missed
-
-Characters and UTF-8 bytes are observable payload proxies, not exact billed-token telemetry. Results from individual sites are not universal guarantees.
-
-### Install
-
-```powershell
-git clone https://github.com/wndi1130-dot/gui-token-diet.git "$env:USERPROFILE\.codex\skills\gui-token-diet"
-```
-
-Alternatively, extract `dist/gui-token-diet-codex-v1.0.0.zip` so the final path is:
-
-```text
-%USERPROFILE%\.codex\skills\gui-token-diet\SKILL.md
-```
-
-### Validate
-
-```powershell
-python -m unittest discover -s scripts -p "test_*.py" -v
-python scripts/run_release_evals.py
-```
-
-Distribution ZIP SHA-256:
-
-```text
-16165EEFE538EFBE2578BC4CAC6205A5A66A13F5894755ED3083236463697326
-```
-
-`scripts/filter_snapshot.py` also reads BOM-marked UTF-16 snapshots (including PowerShell 5.1 `>` redirects), and tells you to re-save as UTF-8 when it cannot decode a file.
-
-## License
-
-No license has been granted yet. The repository is publicly readable, but reuse rights remain reserved until a license is added.
+<sub>[귀제비](https://wndi1130-dot.github.io/)가 만들었음</sub>
