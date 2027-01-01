@@ -83,6 +83,6 @@ Most of the writing under `references/` and `docs/` is in Korean.
 
 ## License
 
-No license has been granted yet. The repository is publicly readable, but reuse rights remain reserved until a license is added.
+Released under the [MIT License](LICENSE).
 
 <sub>Made by [Gwijebi](https://wndi1130-dot.github.io/).</sub>
