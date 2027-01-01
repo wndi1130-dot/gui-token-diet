@@ -81,6 +81,6 @@ python scripts/run_release_evals.py
 
 ## 라이선스
 
-아직 라이선스를 정하지 않았음. 저장소는 공개라서 누구나 읽을 수 있지만, 라이선스를 붙이기 전까지 다시 쓸 권리는 넘기지 않음.
+[MIT 라이선스](LICENSE)를 따름.
 
 <sub>[귀제비](https://wndi1130-dot.github.io/)가 만들었음</sub>
